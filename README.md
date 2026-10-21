@@ -245,28 +245,16 @@ A GIF is filed with video, not with the images — it is a *recording* of the pa
 
 ## 💰 Pricing
 
-**$13 / month**, with a **1-day free trial**. Unlimited runs and unlimited captures for the subscription; you pay the Apify platform usage your runs consume, as with any rented Actor.
+You pay per capture, not per month, and the Actor's platform usage is included in the price — there is no separate compute bill for your runs.
 
-The settings that move platform usage most:
+What moves your bill:
 
-- **`waitUntil`** is the big one. `load` returned a heavy marketing page in about **5 seconds** where `networkidle0` took **28** — for a screenshot that differed by a few kilobytes.
-- **Capture in batches.** Starting a run costs a fixed amount of browser time before the first page opens. Ten addresses in one run use roughly half the platform usage of the same ten as ten separate runs.
-- **Recordings cost far more than stills**, in proportion to `recordSeconds × fps`. A 5-second GIF at 10 fps is 50 captures of the page; a 10-second MP4 at 30 fps is 300.
+- **How many pages you capture.** A still or a PDF is one capture, whatever the page weighs and however long it takes to load. A slow site costs you no more than a fast one.
+- **Recordings, in proportion to `recordSeconds × fps`.** A 5-second GIF at 10 fps is 50 frames; a 10-second MP4 at 30 fps is 300. This is by far the largest line on a recording's bill.
+- **Sites that refuse datacentre addresses**, which add up to three extra attempts. Almost no page needs any — see [Sites that refuse datacentre addresses](#sites-that-refuse-datacentre-addresses).
 
-<!-- ══════════════════════════════════════════════════════════════════════════
-▼▼▼ PAY-PER-EVENT PRICING — PARKED UNTIL THE LISTING IS SWITCHED TO PPE ▼▼▼
-
-This actor is currently on the monthly rental plan above. The table below is the
-prepared per-event pricing; it is hidden so that nobody reads prices they are not
-being charged.
-
-TO PUBLISH IT, once the listing has been switched to pay-per-event:
-  1. delete this comment opener and the closer marked ▲▲▲ below
-  2. delete the "$13 / month" paragraph above
-  3. un-comment the billing block in src/delivery.js (same ▼▼▼ / ▲▲▲ banner)
-  4. rename "_payPerEvent_DISABLED_UNTIL_PPE" back to "payPerEvent" in
-     .actor/actor.json
-The numbers below match .actor/pay_per_event.json exactly — change both together.
+Addresses that produce no file are never charged, and neither is a page the site
+refused from every address — you pay only for the attempts in that case.
 
 ### Pricing
 
@@ -274,7 +262,7 @@ The numbers below match .actor/pay_per_event.json exactly — change both togeth
 |---|---|---|---|---|
 | **Page capture** (per saved file) | $0.007 | $0.006 | $0.0055 | $0.005 |
 | **Extra attempt** (only when a site refuses us) | $0.005 | $0.0045 | $0.004 | $0.0035 |
-| **Video frame** (per frame of an MP4 or GIF) | $0.00035 | $0.0003 | $0.00028 | $0.00025 |
+| **Video frame** (per frame of an MP4 or GIF) | $0.00035 | $0.0003 | $0.00025 | $0.00025 |
 
 No start fee, and no charge for browser time — a screenshot costs the same
 whether the page is quick or slow.
@@ -308,9 +296,6 @@ work happens either way. The page capture fee is the opposite — if every addre
 is refused you are not charged for it, so a run that ends with a blank image pays
 only for the attempts. Either way the result row says exactly what happened.
 
-▲▲▲ END OF THE PARKED PAY-PER-EVENT SECTION ▲▲▲
-══════════════════════════════════════════════════════════════════════════ -->
-
 ---
 
 ## 🛟 Limits, and why they exist
@@ -341,10 +326,26 @@ Progress is saved after every page. If the run is migrated, restarted or aborted
 | An address is not a web address | The run is refused when you submit it, naming the position of the bad line | Fix or remove that line |
 | A page will not load | `status: "failed"` and an `error` sentence for that address only | Raise `timeout`, or check the address in a browser |
 | The site answers with an error code | A capture of the error page, and a note giving the status code | Expected — the page really did answer that way |
-| The site serves an empty page to a datacentre address | The capture is automatically retried from up to three other addresses; a note says how many were refused | Nothing, if one got through. If all of them were refused, supply your own proxy or pick a proxy country closer to the site's audience |
+| The site serves an empty page to a datacentre address | The capture is automatically retried from up to three other addresses; a note says how many were refused | Nothing, if one got through. If all of them were refused, see **Sites that refuse datacentre addresses** below |
 | A page is taller than 16 000 px | A clipped image, and a note with the page's real height | Capture the window instead of the whole page, or a narrower window |
 | A recording came out short | Fewer `frames` than asked, and a note saying why | Lower `fps` or `recordSeconds`, or record a lighter page |
 | Nothing was captured at all | A single row with `status: "no_input"` | Check the addresses in the input |
+
+### Sites that refuse datacentre addresses
+
+A few sites — Facebook's Ad Library is the well-known one — serve an empty page to
+any datacentre address. Measured on that page: a plain datacentre address gets
+through about four times in five once the capture retries on fresh addresses, and
+a residential address gets through every time.
+
+If a site refuses you repeatedly, put a proxy of your own into **Custom proxy
+URLs** in the proxy setting. Your own proxy is used ahead of everything else, and
+the result row shows `proxyType: "user"` so you can confirm it was used. A
+residential proxy is what works on these sites.
+
+Selecting Apify's own **RESIDENTIAL** group works too, and its bandwidth is billed
+to your account as normal platform usage — expect roughly 12 MB per capture on a
+page like the Ad Library, which is far more than a datacentre capture costs.
 
 ---
 
